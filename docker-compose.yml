@@ -1,0 +1,11 @@
+services:
+  vitrine:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+    restart: unless-stopped
+    volumes:
+      # Monte le dossier examples en lecture seule pour les démos
+      - ./examples:/app/examples:ro

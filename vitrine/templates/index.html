@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NavetteInfo — render-md Vitrine</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:#0e1117;color:#cdd6f4;min-height:100vh}
+
+/* ─── Header ─── */
+header{background:linear-gradient(135deg,#7c3aed,#06b6d4);padding:28px 48px;display:flex;align-items:center;gap:24px}
+header h1{font-size:1.8rem;font-weight:900;letter-spacing:-1px;color:#fff}
+header p{opacity:.8;font-size:.9rem;color:#fff;margin-top:4px}
+.badge{background:#ffffff25;color:#fff;font-size:.72rem;font-weight:700;letter-spacing:1px;padding:3px 10px;border-radius:20px;white-space:nowrap}
+
+/* ─── Nav ─── */
+nav{display:flex;gap:0;border-bottom:1px solid #2a2a3e;background:#13131f}
+nav button{background:none;border:none;color:#6c7086;padding:14px 28px;font-size:.88rem;cursor:pointer;border-bottom:2px solid transparent;transition:.2s}
+nav button.active,nav button:hover{color:#cdd6f4;border-bottom-color:#7c3aed}
+
+/* ─── Editor section ─── */
+#editor-section{padding:28px 48px;display:none}
+#editor-section.visible{display:block}
+.editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+select,button.btn{background:#1e1e2e;border:1px solid #313244;color:#cdd6f4;padding:7px 14px;border-radius:6px;font-size:.85rem;cursor:pointer}
+select:focus{outline:none;border-color:#7c3aed}
+button.btn-primary{background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:600;padding:8px 20px}
+button.btn-primary:hover{background:#6d28d9}
+button.btn-dl{background:#0e7490;border-color:#0e7490;color:#fff}
+button.btn-dl:hover{background:#0891b2}
+button.btn-dl:disabled{opacity:.4;cursor:default}
+textarea#md-input{width:100%;height:480px;background:#11111b;border:1px solid #313244;border-radius:8px;color:#cdd6f4;font-family:'JetBrains Mono',monospace;font-size:.82rem;padding:14px;resize:vertical;line-height:1.6}
+textarea#md-input:focus{outline:none;border-color:#7c3aed}
+#preview-box{background:#11111b;border:1px solid #313244;border-radius:8px;min-height:480px;display:flex;align-items:center;justify-content:center;overflow:auto;padding:12px}
+#preview-box img{max-width:100%;height:auto;border-radius:4px}
+#preview-box .placeholder{color:#45475a;font-size:.9rem;text-align:center}
+#status{font-size:.8rem;color:#a6e3a1;min-height:20px;margin-top:6px}
+#status.err{color:#f38ba8}
+
+/* ─── Gallery section ─── */
+#gallery-section{padding:28px 48px;display:none}
+#gallery-section.visible{display:block}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px;margin-top:16px}
+.card{background:#1e1e2e;border-radius:12px;border:1px solid #2a2a3e;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 40px #7c3aed30}
+.card-img{background:#11111b;padding:8px;border-bottom:1px solid #2a2a3e;min-height:180px;display:flex;align-items:center}
+.card-img img{width:100%;height:auto;border-radius:4px;border:1px solid #313244;display:block}
+.card-body{padding:14px}
+.tpl-badge{font-size:10px;font-weight:700;letter-spacing:2px;color:#7c3aed;text-transform:uppercase;display:block;margin-bottom:4px}
+.card-body strong{font-size:.95rem;color:#cdd6f4;display:block}
+.card-body p{font-size:.8rem;color:#6c7086;margin:5px 0 8px;line-height:1.5}
+.theme-pill{font-size:.75rem;color:#a78bfa;background:#7c3aed15;padding:3px 8px;border-radius:4px;display:inline-block}
+.use-btn{float:right;background:none;border:1px solid #7c3aed33;color:#a78bfa;font-size:.75rem;padding:3px 10px;border-radius:4px;cursor:pointer;transition:.2s}
+.use-btn:hover{background:#7c3aed;color:#fff;border-color:#7c3aed}
+
+/* ─── Footer ─── */
+footer{text-align:center;padding:20px;color:#45475a;font-size:.82rem;border-top:1px solid #2a2a3e;margin-top:20px}
+footer a{color:#7c3aed;text-decoration:none}
+
+/* ─── Spinner ─── */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #7c3aed40;border-top-color:#7c3aed;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>NavetteInfo — render-md</h1>
+    <p>Transformez vos tutoriels Markdown en visuels SVG prêts à publier</p>
+  </div>
+  <span class="badge">v0.3.0 · 12 templates · 7 thèmes</span>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('editor')">Éditeur live</button>
+  <button onclick="showTab('gallery')">Galerie des templates</button>
+</nav>
+
+<!-- ══ ÉDITEUR ══ -->
+<section id="editor-section" class="visible">
+  <div class="controls">
+    <select id="sel-template">
+      <option value="">Template auto</option>
+      {% for t in templates %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+    </select>
+    <select id="sel-theme">
+      <option value="">Thème auto</option>
+      {% for th in themes %}<option value="{{ th }}">{{ th }}</option>{% endfor %}
+    </select>
+    <select id="sel-seed">
+      {% for s in range(4) %}<option value="{{ s }}">Seed {{ s }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary" onclick="doRender()">▶ Rendre</button>
+    <button class="btn btn-dl" id="btn-dl" onclick="doDownload()" disabled>⬇ Télécharger SVG</button>
+  </div>
+  <div id="status"></div>
+  <div class="editor-grid">
+    <textarea id="md-input" spellcheck="false" placeholder="Colle ton Markdown ici…">{{ sample_md }}</textarea>
+    <div id="preview-box">
+      <div class="placeholder">← Clique sur <strong>Rendre</strong> pour voir l'aperçu</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ GALERIE ══ -->
+<section id="gallery-section">
+  <div class="gallery-grid">
+    {% for p in previews %}
+    <div class="card">
+      <div class="card-img">
+        {% if p.data_uri %}
+          <img src="{{ p.data_uri }}" alt="{{ p.id }}" loading="lazy">
+        {% else %}
+          <div style="color:#f38ba8;padding:16px;font-size:.8rem">{{ p.desc }}</div>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <span class="tpl-badge">{{ p.id }}</span>
+        <strong>{{ p.name }}</strong>
+        <p>{{ p.desc }}</p>
+        <span class="theme-pill">{{ p.themes }}</span>
+        <button class="use-btn" onclick="useTemplate('{{ p.id }}')">Utiliser →</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<footer>
+  <a href="https://navetteinfo.fr" target="_blank">navetteinfo.fr</a> · render-md · open-source
+</footer>
+
+<script>
+let _svgData = null;
+
+function showTab(tab) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('editor-section').classList.remove('visible');
+  document.getElementById('gallery-section').classList.remove('visible');
+  if (tab === 'editor') {
+    document.querySelector('nav button:first-child').classList.add('active');
+    document.getElementById('editor-section').classList.add('visible');
+  } else {
+    document.querySelector('nav button:last-child').classList.add('active');
+    document.getElementById('gallery-section').classList.add('visible');
+  }
+}
+
+function useTemplate(tplId) {
+  document.getElementById('sel-template').value = tplId;
+  showTab('editor');
+  doRender();
+}
+
+async function doRender() {
+  const md = document.getElementById('md-input').value;
+  const template = document.getElementById('sel-template').value;
+  const theme = document.getElementById('sel-theme').value;
+  const seed = document.getElementById('sel-seed').value;
+  const status = document.getElementById('status');
+  const box = document.getElementById('preview-box');
+
+  status.className = '';
+  status.innerHTML = '<span class="spin"></span>Rendu en cours…';
+  box.innerHTML = '<div class="placeholder"><span class="spin"></span></div>';
+  _svgData = null;
+  document.getElementById('btn-dl').disabled = true;
+
+  try {
+    const res = await fetch('/api/render', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({md, template: template||null, theme: theme||null, seed: parseInt(seed)})
+    });
+    const json = await res.json();
+    if (json.error) throw new Error(json.error);
+    _svgData = json.svg;
+    const blob = new Blob([_svgData], {type:'image/svg+xml'});
+    const url = URL.createObjectURL(blob);
+    box.innerHTML = `<img src="${url}" alt="SVG rendu">`;
+    status.textContent = '✓ Rendu réussi';
+    status.className = '';
+    document.getElementById('btn-dl').disabled = false;
+  } catch(e) {
+    status.textContent = '✗ ' + e.message;
+    status.className = 'err';
+    box.innerHTML = '<div class="placeholder" style="color:#f38ba8">Erreur lors du rendu</div>';
+  }
+}
+
+function doDownload() {
+  if (!_svgData) return;
+  const a = document.createElement('a');
+  a.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(_svgData);
+  a.download = 'render-md-output.svg';
+  a.click();
+}
+
+// Raccourci Ctrl+Enter
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') doRender();
+});
+</script>
+</body>
+</html>
